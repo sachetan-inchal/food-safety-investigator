@@ -8,6 +8,11 @@ from pydantic import BaseModel
 from sentence_transformers import SentenceTransformer
 from openai import OpenAI
 import traceback
+from dotenv import load_dotenv
+
+# Load environment variables from the root .env.local file
+root_env = os.path.join(os.path.dirname(__file__), "..", "..", ".env.local")
+load_dotenv(root_env)
 
 # --- CONFIGURATION ---
 GROK_API_KEY = os.getenv("GROQ_API_KEY")

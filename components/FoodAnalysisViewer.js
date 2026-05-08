@@ -56,32 +56,32 @@ export default function FoodAnalysisViewer({ foodData, palette, decorative }) {
         <span className="section-label">Nutritional Profile</span>
         <div className="nutrition-grid">
           <div className="nutrition-item">
-            <span className="nutrition-value">{foodData.nutrition.calories}</span>
+            <span className="nutrition-value">{foodData.nutrition?.calories || 0}</span>
             <span className="nutrition-label">Calories</span>
             <span className="nutrition-unit">kcal</span>
           </div>
           <div className="nutrition-item">
-            <span className="nutrition-value">{foodData.nutrition.protein}</span>
+            <span className="nutrition-value">{foodData.nutrition?.protein || 0}</span>
             <span className="nutrition-label">Protein</span>
             <span className="nutrition-unit">g</span>
           </div>
           <div className="nutrition-item">
-            <span className="nutrition-value">{foodData.nutrition.carbs}</span>
+            <span className="nutrition-value">{foodData.nutrition?.carbs || 0}</span>
             <span className="nutrition-label">Carbs</span>
             <span className="nutrition-unit">g</span>
           </div>
           <div className="nutrition-item">
-            <span className="nutrition-value">{foodData.nutrition.fat}</span>
+            <span className="nutrition-value">{foodData.nutrition?.fat || 0}</span>
             <span className="nutrition-label">Fat</span>
             <span className="nutrition-unit">g</span>
           </div>
           <div className="nutrition-item">
-            <span className="nutrition-value">{foodData.nutrition.fiber}</span>
+            <span className="nutrition-value">{foodData.nutrition?.fiber || 0}</span>
             <span className="nutrition-label">Fiber</span>
             <span className="nutrition-unit">g</span>
           </div>
           <div className="nutrition-item">
-            <span className="nutrition-value">{foodData.nutrition.sodium}</span>
+            <span className="nutrition-value">{foodData.nutrition?.sodium || 0}</span>
             <span className="nutrition-label">Sodium</span>
             <span className="nutrition-unit">mg</span>
           </div>
@@ -163,28 +163,48 @@ export default function FoodAnalysisViewer({ foodData, palette, decorative }) {
             display: 'grid', 
             gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', 
             gap: '0.8rem',
-            maxHeight: '300px',
+            maxHeight: '400px',
             overflowY: 'auto',
             paddingRight: '0.5rem',
-            marginTop: '0.5rem'
+            marginTop: '0.5rem',
+            background: 'rgba(0,0,0,0.1)',
+            padding: '1rem',
+            borderRadius: '12px'
           }} className="custom-scrollbar">
-            {foodData.allNutrients?.map((n, i) => (
-              <div key={i} style={{ 
-                padding: '0.6rem', 
-                background: 'rgba(255,255,255,0.03)', 
-                borderRadius: '8px',
-                border: '1px solid rgba(255,255,255,0.05)',
-                display: 'flex',
-                flexDirection: 'column'
-              }}>
-                <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {n.nutrientName || n.nutrient?.name}
-                </span>
-                <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--accent)' }}>
-                  {n.value} <span style={{ fontSize: '0.7rem', fontWeight: 400, color: 'var(--text-secondary)' }}>{n.unitName || n.nutrient?.unitName}</span>
-                </span>
-              </div>
-            ))}
+            {foodData.allNutrients?.length > 0 ? (
+              foodData.allNutrients.map((n, i) => (
+                <div key={i} style={{ 
+                  padding: '0.8rem', 
+                  background: 'var(--glass-bg)', 
+                  borderRadius: '10px',
+                  border: '1px solid var(--glass-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  transition: 'transform 0.2s ease',
+                  cursor: 'default'
+                }} className="nutrient-disclosure-card">
+                  <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>
+                    {n.nutrientName || n.nutrient?.name}
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                    <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent)', fontFamily: 'var(--font-data)' }}>
+                      {(() => {
+                        const val = n.value !== undefined ? n.value : n.amount;
+                        return typeof val === 'number' ? val.toLocaleString() : val || '0';
+                      })()}
+                    </span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                      {n.unitName || n.nutrient?.unitName || ''}
+                    </span>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', gridColumn: '1/-1', textAlign: 'center', padding: '2rem' }}>
+                Full nutritional breakdown not available for this entry.
+              </p>
+            )}
           </div>
         </div>
       )}
