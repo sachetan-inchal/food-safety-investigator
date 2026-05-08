@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Food Investigation Web Crawler</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+    <script src="https://unpkg.com/webcola/WebCola/cola.min.js"></script>
+    <script src="https://unpkg.com/cytoscape-cola/cytoscape-cola.js"></script>
+    <style>
+        :root {
+            --bg: #030712;
+            --glass: rgba(17, 24, 39, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --p1: #60a5fa;
+            --p2: #a78bfa;
+            --p3: #34d399;
+            --p4: #fbbf24;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --accent: #3b82f6;
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: transparent;
+            color: var(--text);
+            font-family: var(--font-main);
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* --- Topbar --- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 25px;
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, var(--p1), var(--p2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-right: 20px;
+        }
+
+        .input-group {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 20px;
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--p1);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 20px rgba(96, 165, 250, 0.2);
+        }
+
+        .btn-start {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            background: var(--accent);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-stop {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+        }
+
+        /* --- Main Layout --- */
+        .main-container {
+            display: flex;
+            flex-direction: row;
+            flex: 1;
+            gap: 20px;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+            height: calc(100vh - 20px);
+        }
+
+        .side-panel {
+            width: 380px;
+            height: 100%;
+            background: var(--glass);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            z-index: 50;
+            overflow: hidden;
+        }
+
+        .graphs-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .dashboard-graph-card {
+            height: 400px;
+            background: var(--glass);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .panel-header h2 {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+        }
+
+        .results-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .result-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--p1);
+            transform: scale(1.02);
+        }
+
+        .result-card h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: var(--p1);
+        }
+
+        .result-card .url {
+            font-size: 12px;
+            color: var(--muted);
+            font-family: var(--font-mono);
+            margin-bottom: 10px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .result-card .snippet {
+            font-size: 13px;
+            line-height: 1.5;
+            color: #d1d5db;
+        }
+
+        /* --- Tabs --- */
+        .tabs-header {
+            display: flex;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: none;
+            color: var(--muted);
+            font-family: var(--font-main);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-btn.active {
+            color: var(--p1);
+            border-bottom-color: var(--p1);
+            background: rgba(96, 165, 250, 0.05);
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* --- Knowledge Items --- */
+        .knowledge-item {
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--p3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .knowledge-item .tag {
+            font-size: 9px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(52, 211, 153, 0.1);
+            border: 1px solid rgba(52, 211, 153, 0.2);
+            text-transform: uppercase;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* --- Graph Canvas --- */
+        .graph-area {
+            height: 500px;
+            position: relative;
+            background: radial-gradient(circle at center, rgba(10, 17, 32, 0.5) 0%, rgba(3, 7, 18, 0.5) 100%);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        #cy {
+            width: 100%;
+            height: 500px;
+            z-index: 10;
+        }
+
+        /* --- Matrix Fetch Stream --- */
+        .fetch-stream {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 300px;
+            height: 400px;
+            background: rgba(10, 20, 40, 0.6);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .fetch-stream-header {
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid var(--glass-border);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--p3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pulse {
+            width: 8px;
+            height: 8px;
+            background: var(--p3);
+            border-radius: 50%;
+            animation: pulse-animation 1.5s infinite;
+        }
+
+        @keyframes pulse-animation {
+            0% {
+                box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(52, 211, 153, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+            }
+        }
+
+        .matrix-container {
+            flex: 1;
+            position: relative;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--p3);
+            overflow: hidden;
+        }
+
+        .matrix-word {
+            position: absolute;
+            white-space: nowrap;
+            animation: fall linear forwards;
+            opacity: 0.8;
+            text-shadow: 0 0 8px var(--p3);
+        }
+
+        @keyframes fall {
+            from {
+                transform: translateY(-50px);
+            }
+
+            to {
+                transform: translateY(450px);
+            }
+        }
+
+        /* --- Stats --- */
+        .stats-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+
+        .stat-box {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            border-radius: 15px;
+            border: 1px solid var(--glass-border);
+            text-align: center;
+        }
+
+        .stat-box .val {
+            font-size: 20px;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-box .label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--muted);
+            letter-spacing: 1px;
+        }
+
+        /* --- Node Modal --- */
+        .node-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 90%;
+            max-width: 450px;
+            max-height: 80vh;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 25px;
+            padding: 25px;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.3s;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8);
+            overflow-y: auto;
+        }
+
+        .node-modal.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: all;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            cursor: pointer;
+            color: var(--muted);
+        }
+
+        .modal-content h2 {
+            color: var(--p1);
+            margin-bottom: 15px;
+        }
+
+        .modal-content .meta {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 25px;
+            font-family: var(--font-mono);
+        }
+
+        .modal-content .body {
+            line-height: 1.7;
+            color: #e5e7eb;
+            font-size: 16px;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 900;
+            display: none;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="topbar">
+        <div class="logo">Food Investigation Web Crawler</div>
+        <div class="input-group">
+            <input type="text" id="kwInput"
+                placeholder="Research keywords (e.g. quantum computing, supply chain risks)...">
+        </div>
+        <button class="btn-start" id="startBtn" onclick="startCrawl()">INITIALIZE CRAWL</button>
+        <button class="btn-stop" id="stopBtn" onclick="stopCrawl()">TERMINATE</button>
+    </div>
+
+    <div class="main-container">
+        <div class="side-panel">
+            <div class="tabs-header">
+                <button class="tab-btn active" onclick="switchTab('intelligence')">Intelligence</button>
+                <button class="tab-btn" onclick="switchTab('knowledge')">Knowledge Base</button>
+            </div>
+
+            <div id="intelligence" class="tab-content active">
+                <div class="results-scroll" id="resultsList">
+                    <div style="padding: 40px; text-align: center; color: var(--muted); font-size: 14px;">
+                        Enter keywords and start crawl to begin discovery.
+                    </div>
+                </div>
+            </div>
+
+            <div id="knowledge" class="tab-content">
+                <div id="knowledgeList">
+                    <div style="padding: 40px; text-align: center; color: var(--muted); font-size: 14px;">
+                        Extracted knowledge and live indexes will appear here.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="graphs-column">
+            <div class="dashboard-graph-card">
+                <div class="panel-header" style="padding: 15px; border-bottom: 1px solid var(--glass-border); margin-bottom: 0;">
+                    <span class="panel-icon">🕸️</span>
+                    <div>
+                        <h2 class="panel-title" style="font-size: 14px; margin: 0;">Knowledge Graph</h2>
+                        <p class="panel-subtitle" style="font-size: 10px; margin: 0;">Food → Ingredient → Nutrient → Organ</p>
+                    </div>
+                </div>
+                <div style="flex: 1; position: relative; background: rgba(0,0,0,0.2);">
+                    <canvas id="dashboard-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
+                </div>
+            </div>
+
+            <div class="graph-area">
+                <div id="cy"></div>
+
+                <div class="stats-overlay">
+                    <div class="stat-box"><span class="val" id="stat-visited" style="color: var(--p1)">0</span><span
+                            class="label">Visited</span></div>
+                    <div class="stat-box"><span class="val" id="stat-hits" style="color: var(--p4)">0</span><span
+                            class="label">Hits</span></div>
+                    <div class="stat-box"><span class="val" id="stat-links" style="color: var(--p3)">0</span><span
+                            class="label">Knowledge</span></div>
+                </div>
+
+                <div class="fetch-stream" id="fetchStream" style="display: none;">
+                    <div class="fetch-stream-header">
+                        <div class="pulse"></div>
+                        Live Data Stream
+                    </div>
+                    <div class="matrix-container" id="matrixContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="modalOverlay" onclick="closeModal()"></div>
+    <div class="node-modal" id="nodeModal">
+        <div class="modal-close" onclick="closeModal()">✕</div>
+        <div class="modal-content" id="modalContent">
+            <!-- Modal content injected here -->
+        </div>
+    </div>
+
+    <script>
+        let WS_URL = "ws://127.0.0.1:8000/ws";
+        console.log("Using WebSocket URL: " + WS_URL);
+        let socket = null;
+        let cy = null;
+        let isRunning = false;
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            document.querySelector(`[onclick="switchTab('${tabId}')"]`).classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // Initialize Cytoscape
+        function initGraph() {
+            cy = cytoscape({
+                container: document.getElementById('cy'),
+                elements: [],
+                style: [
+                    {
+                        selector: 'node',
+                        style: {
+                            'background-color': '#3b82f6',
+                            'label': 'data(domain)',
+                            'color': '#fff',
+                            'font-size': '10px',
+                            'font-family': 'Outfit',
+                            'text-valign': 'center',
+                            'text-halign': 'center',
+                            'width': '60px',
+                            'height': '60px',
+                            'border-width': 2,
+                            'border-color': 'rgba(255,255,255,0.2)',
+                            'overlay-padding': '6px',
+                            'z-index': 10
+                        }
+                    },
+                    {
+                        selector: 'node[type="hit"]',
+                        style: {
+                            'background-color': '#fbbf24',
+                            'width': '80px',
+                            'height': '80px',
+                            'border-width': 4,
+                            'border-color': '#fff'
+                        }
+                    },
+                    {
+                        selector: 'node[type="seed"]',
+                        style: {
+                            'background-color': '#a78bfa',
+                            'width': '70px',
+                            'height': '70px'
+                        }
+                    },
+                    {
+                        selector: 'node[id="root-node"]',
+                        style: {
+                            'background-color': '#fbbf24',
+                            'width': '100px',
+                            'height': '100px',
+                            'label': 'data(domain)',
+                            'font-size': '18px',
+                            'font-weight': 'bold',
+                            'border-width': '6px',
+                            'border-color': '#fff',
+                            'color': '#fff',
+                            'text-valign': 'center',
+                            'text-halign': 'center'
+                        }
+                    },
+                    {
+                        selector: 'edge',
+                        style: {
+                            'width': 2,
+                            'line-color': 'rgba(255,255,255,0.1)',
+                            'target-arrow-color': 'rgba(255,255,255,0.1)',
+                            'target-arrow-shape': 'triangle',
+                            'curve-style': 'bezier',
+                            'opacity': 0.5
+                        }
+                    }
+                ],
+                layout: {
+                    name: 'cola',
+                    animate: true,
+                    refresh: 1,
+                    maxSimulationTime: 4000,
+                    ungrabifyWhileSimulating: false,
+                    fit: true,
+                    padding: 30,
+                    randomize: false,
+                    nodeSpacing: 40,
+                    edgeLength: 120,
+                    infinite: false
+                }
+            });
+
+            // Physics on drag
+            cy.on('grab', 'node', function (e) {
+                e.target.connectedEdges().style('opacity', 0.8);
+            });
+
+            cy.on('free', 'node', function (e) {
+                e.target.connectedEdges().style('opacity', 0.5);
+                // Restart layout on free for physics effect
+                cy.layout({ name: 'cola', animate: true, infinite: false, fit: false }).run();
+            });
+
+            cy.on('tap', 'node', function (evt) {
+                const node = evt.target;
+                showNodeDetails(node.data());
+            });
+        }
+
+        function showNodeDetails(data) {
+            const modal = document.getElementById('nodeModal');
+            const overlay = document.getElementById('modalOverlay');
+            const content = document.getElementById('modalContent');
+
+            content.innerHTML = `
+                <h2>${data.title || data.domain}</h2>
+                <div class="meta">${data.url}</div>
+                <div class="body">${data.snippet || 'No summary available for this node.'}</div>
+                <div style="margin-top: 30px;">
+                    <a href="${data.url}" target="_blank" style="color: var(--p1); text-decoration: none; font-weight: 600;">VISIT SOURCE ↗</a>
+                </div>
+            `;
+
+            modal.classList.add('active');
+            overlay.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('nodeModal').classList.remove('active');
+            document.getElementById('modalOverlay').classList.remove('active');
+        }
+
+        function addKnowledgeItem(text, type = 'index') {
+            const list = document.getElementById('knowledgeList');
+            if (list.innerText.includes('Extracted knowledge')) list.innerHTML = '';
+
+            const item = document.createElement('div');
+            item.className = 'knowledge-item';
+            item.innerHTML = `
+                <span class="tag">${type}</span>
+                <span>${text}</span>
+            `;
+            list.insertBefore(item, list.firstChild);
+
+            // Limit to 100 items for performance
+            if (list.children.length > 100) {
+                list.lastChild.remove();
+            }
+        }
+
+        // Matrix Effect
+        function addMatrixWords(words) {
+            const container = document.getElementById('matrixContainer');
+            words.forEach(word => {
+                const span = document.createElement('span');
+                span.className = 'matrix-word';
+                span.textContent = word;
+                span.style.left = Math.random() * 80 + 10 + '%';
+                span.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                span.style.fontSize = (Math.random() * 4 + 10) + 'px';
+                span.style.color = Math.random() > 0.8 ? '#fff' : 'var(--p3)';
+                container.appendChild(span);
+
+                setTimeout(() => span.remove(), 4000);
+            });
+        }
+
+        function bubbleNode(node) {
+            node.style({ 'width': 0, 'height': 0, 'opacity': 0 });
+            node.animate({
+                style: { 'width': '60px', 'height': '60px', 'opacity': 1 },
+                duration: 600,
+                easing: 'ease-out'
+            });
+        }
+
+        function handleEvent(data) {
+            switch (data.type) {
+                case 'status':
+                    addKnowledgeItem(data.message, 'status');
+                    break;
+
+                case 'visit':
+                    if (cy.getElementById(data.url).empty()) {
+                        const node = cy.add({
+                            group: 'nodes',
+                            data: {
+                                id: data.url,
+                                domain: data.domain,
+                                url: data.url,
+                                type: data.depth === 0 ? 'seed' : 'normal'
+                            }
+                        });
+                        bubbleNode(node);
+                        cy.layout({ name: 'cola', animate: true, fit: false, infinite: false }).run();
+                    }
+                    document.getElementById('stat-visited').innerText = parseInt(document.getElementById('stat-visited').innerText) + 1;
+                    break;
+
+                case 'hit':
+                    let node = cy.getElementById(data.url);
+                    if (!node.empty()) {
+                        node.data('type', 'hit');
+                        node.data('title', data.title);
+                        node.data('snippet', data.snippet);
+                        node.animate({
+                            style: { 'width': '80px', 'height': '80px', 'background-color': '#fbbf24', 'border-width': 4 },
+                            duration: 500
+                        });
+                    } else {
+                        node = cy.add({
+                            group: 'nodes',
+                            data: {
+                                id: data.url,
+                                domain: data.domain,
+                                url: data.url,
+                                type: 'hit',
+                                title: data.title,
+                                snippet: data.snippet
+                            }
+                        });
+                        bubbleNode(node);
+                    }
+                    addResultCard(data);
+                    document.getElementById('stat-hits').innerText = parseInt(document.getElementById('stat-hits').innerText) + 1;
+                    cy.layout({ name: 'cola', animate: true, fit: false, infinite: false }).run();
+                    break;
+
+                case 'link':
+                    if (cy.getElementById(data.url).empty()) {
+                        const newNode = cy.add({
+                            group: 'nodes',
+                            data: { 
+                                id: data.url, 
+                                domain: data.domain, 
+                                url: data.url, 
+                                type: data.url === 'root-node' ? 'root' : 'normal' 
+                            }
+                        });
+                        bubbleNode(newNode);
+                    }
+                    if (data.parent && cy.getElementById(data.url + '-' + data.parent).empty()) {
+                        cy.add({
+                            group: 'edges',
+                            data: { 
+                                id: data.url + '-' + data.parent, 
+                                source: data.parent, 
+                                target: data.url 
+                            }
+                        });
+                    }
+                    document.getElementById('stat-links').innerText = parseInt(document.getElementById('stat-links').innerText) + 1;
+                    addKnowledgeItem(data.domain || data.url, 'discovery');
+                    cy.layout({ name: 'cola', animate: true, fit: false, infinite: false }).run();
+                    break;
+
+                case 'matrix_stream':
+                    // Send to parent window instead of rendering in iframe
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'matrix_stream', chunks: data.chunks }, '*');
+                    }
+                    data.chunks.forEach(word => addKnowledgeItem(word, 'data'));
+                    break;
+
+                case 'error_page':
+                    addKnowledgeItem(`Failed: ${data.url} (${data.message})`, 'error');
+                    break;
+
+                case 'done':
+                    isRunning = false;
+                    document.getElementById('startBtn').innerText = 'INITIALIZE CRAWL';
+                    document.getElementById('startBtn').disabled = false;
+                    document.getElementById('stopBtn').style.display = 'none';
+                    addKnowledgeItem('Crawl process completed.', 'status');
+                    break;
+            }
+        }
+
+        function addResultCard(data) {
+            const list = document.getElementById('resultsList');
+            if (list.innerText.includes('Enter keywords')) list.innerHTML = '';
+
+            const card = document.createElement('div');
+            card.className = 'result-card';
+            card.onclick = () => showNodeDetails(data);
+            card.innerHTML = `
+                <h3>${data.title || data.domain}</h3>
+                <div class="url">${data.url}</div>
+                <div class="snippet">${data.snippet ? data.snippet.slice(0, 150) + '...' : 'Result match found.'}</div>
+            `;
+            list.insertBefore(card, list.firstChild);
+        }
+
+        function startCrawl() {
+            const kw = document.getElementById('kwInput').value.trim();
+            if (!kw) return;
+
+            isRunning = true;
+            document.getElementById('startBtn').innerText = 'CRAWLING...';
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').style.display = 'inline-block';
+            document.getElementById('resultsList').innerHTML = '';
+
+            // Clear graph
+            cy.elements().remove();
+
+            socket = new WebSocket(WS_URL);
+            socket.onopen = () => {
+                socket.send(kw);
+                addKnowledgeItem(`Connection established. Requesting research for: ${kw}`, 'status');
+            };
+            socket.onmessage = (e) => handleEvent(JSON.parse(e.data));
+            socket.onerror = (e) => {
+                console.error("WebSocket error:", e);
+                const errorMsg = "❌ WebSocket connection failed. Please ensure the backend is running at http://127.0.0.1:8000 (run: uvicorn main:app)";
+                addKnowledgeItem(errorMsg, 'error');
+                alert(errorMsg);
+                isRunning = false;
+                document.getElementById('startBtn').innerText = 'INITIALIZE CRAWL';
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').style.display = 'none';
+            };
+            socket.onclose = () => {
+                if (isRunning) {
+                    addKnowledgeItem("WebSocket connection closed unexpectedly.", "error");
+                    isRunning = false;
+                    document.getElementById('startBtn').innerText = 'INITIALIZE CRAWL';
+                    document.getElementById('startBtn').disabled = false;
+                    document.getElementById('stopBtn').style.display = 'none';
+                }
+            };
+
+        }
+
+        function stopCrawl() {
+            if (socket) socket.close();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initGraph();
+            
+            // Hide topbar and matrix UI when embedded
+            if (window.self !== window.top) {
+                const topbar = document.querySelector('.topbar');
+                if (topbar) topbar.style.display = 'none';
+                
+                const fetchStream = document.getElementById('fetchStream');
+                if (fetchStream) fetchStream.style.display = 'none';
+            }
+            
+        // Listen for messages from parent window
+        window.addEventListener('message', (event) => {
+            if (!event.data) return;
+            
+            if (event.data.type === 'start_crawl') {
+                const kwInput = document.getElementById('kwInput');
+                if (kwInput) {
+                    kwInput.value = event.data.query;
+                    startCrawl();
+                }
+            } else if (event.data.type === 'update_dashboard_graph') {
+                initDashboardCanvas(event.data.graphData, event.data.palette);
+            }
+        });
+
+        // Dashboard Canvas Logic
+        let dashNodes = [];
+        let dashLinks = [];
+        let dashAnim = null;
+        let dashDrag = null;
+        let dashHovered = null;
+        let dashPalette = null;
+
+        function initDashboardCanvas(data, palette) {
+            dashPalette = palette;
+            const canvas = document.getElementById('dashboard-canvas');
+            if (!canvas || !data) return;
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            const W = canvas.width;
+            const H = canvas.height;
+            const centerX = W / 2;
+            const centerY = H / 2;
+
+            dashNodes = data.nodes.map((n, i) => {
+                const angle = (2 * Math.PI * i) / data.nodes.length;
+                const r = 80 + Math.random() * 80;
+                return {
+                    ...n,
+                    x: centerX + r * Math.cos(angle),
+                    y: centerY + r * Math.sin(angle),
+                    vx: 0, vy: 0
+                };
+            });
+
+            const nodeMap = {};
+            dashNodes.forEach(n => { nodeMap[n.id] = n; });
+            dashLinks = data.links.map(l => ({
+                ...l,
+                source: nodeMap[typeof l.source === 'string' ? l.source : l.source.id] || l.source,
+                target: nodeMap[typeof l.target === 'string' ? l.target : l.target.id] || l.target,
+            })).filter(l => l.source && l.target);
+
+            if (dashAnim) cancelAnimationFrame(dashAnim);
+            
+            function tick() {
+                // Simulate
+                dashNodes.forEach(n => {
+                    n.vx += (centerX - n.x) * 0.001;
+                    n.vy += (centerY - n.y) * 0.001;
+                });
+                for (let i = 0; i < dashNodes.length; i++) {
+                    for (let j = i + 1; j < dashNodes.length; j++) {
+                        const dx = dashNodes[j].x - dashNodes[i].x;
+                        const dy = dashNodes[j].y - dashNodes[i].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                        const force = 300 / (dist * dist);
+                        dashNodes[i].vx -= dx * force / dist;
+                        dashNodes[i].vy -= dy * force / dist;
+                        dashNodes[j].vx += dx * force / dist;
+                        dashNodes[j].vy += dy * force / dist;
+                    }
+                }
+                dashLinks.forEach(l => {
+                    const dx = l.target.x - l.source.x;
+                    const dy = l.target.y - l.source.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    const force = (dist - 100) * 0.005;
+                    l.source.vx += dx * force / dist;
+                    l.source.vy += dy * force / dist;
+                    l.target.vx -= dx * force / dist;
+                    l.target.vy -= dy * force / dist;
+                });
+                dashNodes.forEach(n => {
+                    if (n === dashDrag) return;
+                    n.vx *= 0.8; n.vy *= 0.8;
+                    n.x += n.vx; n.y += n.vy;
+                    n.x = Math.max(20, Math.min(W - 20, n.x));
+                    n.y = Math.max(20, Math.min(H - 20, n.y));
+                });
+
+                // Draw
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = palette?.highlight || 'rgba(255,255,255,0.05)';
+                ctx.fillRect(0, 0, W, H);
+
+                dashLinks.forEach(l => {
+                    ctx.beginPath();
+                    ctx.moveTo(l.source.x, l.source.y);
+                    ctx.lineTo(l.target.x, l.target.y);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                    ctx.stroke();
+                });
+
+                dashNodes.forEach(n => {
+                    const r = n.type === 'food' ? 12 : 8;
+                    ctx.beginPath();
+                    ctx.arc(n.x, n.y, r, 0, 2 * Math.PI);
+                    ctx.fillStyle = palette?.chartColors?.[0] || '#3b82f6';
+                    ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '8px Inter';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(n.name, n.x, n.y + r + 10);
+                });
+
+                dashAnim = requestAnimationFrame(tick);
+            }
+            tick();
+        }
+
+            document.getElementById('kwInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') startCrawl();
+            });
+        });
+    </script>
+</body>
+
+</html>

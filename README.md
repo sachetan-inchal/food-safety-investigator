@@ -37,3 +37,4 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+taskkill /F /IM chrome.exe 2>$null; taskkill /F /IM chromedriver.exe 2>$null; taskkill /F /IM undetected_chromedriver.exe 2>$null; Write-Host "Done killing Chrome processes"

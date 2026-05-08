@@ -301,9 +301,9 @@ def recognize():
     except Exception:
         pass
 
-    # 4. Count existing messages
+    # 4. Count existing response containers
     try:
-        existing = len(_driver.find_elements(By.CSS_SELECTOR, ".message-content"))
+        existing = len(_driver.find_elements(By.CSS_SELECTOR, "model-response, .model-response-text, .response-container, .message-content"))
     except Exception:
         existing = 0
 
@@ -331,10 +331,10 @@ def recognize():
     time.sleep(5)
 
     # 6. Type prompt
-    PROMPT = "Recognize this food item and answer in one word only."
+    PROMPT = "What food is in this image? Answer with ONLY the food name, nothing else. One or two words maximum."
     print(f"[STEP] Typing: {PROMPT}")
     typed = False
-    for sel in ["div.ql-editor", "div[contenteditable='true']", "textarea"]:
+    for sel in ["div.ql-editor", "div[contenteditable='true']", "rich-textarea div[contenteditable='true']", "textarea", ".text-input-area"]:
         try:
             els = _driver.find_elements(By.CSS_SELECTOR, sel)
             for el in els:
@@ -358,7 +358,7 @@ def recognize():
     # 7. Submit
     print("[STEP] Submitting...")
     sent = False
-    for sel in ["button.send-button", "button[aria-label*='Send']"]:
+    for sel in ["button.send-button", "button[aria-label*='Send']", "button[aria-label*='send']", "button[data-at='send']", ".send-button-container button"]:
         try:
             btns = _driver.find_elements(By.CSS_SELECTOR, sel)
             for b in btns:
@@ -380,21 +380,33 @@ def recognize():
     while time.time() < deadline:
         time.sleep(2)
         try:
-            msgs = _driver.find_elements(By.CSS_SELECTOR, ".message-content")
+            # Try multiple selectors for response messages
+            msgs = []
+            for sel in ["model-response", ".model-response-text", ".response-container", ".message-content", ".markdown"]:
+                msgs = _driver.find_elements(By.CSS_SELECTOR, sel)
+                if len(msgs) > existing:
+                    break
+            
             if len(msgs) > existing:
                 # Check if still generating
-                stops = _driver.find_elements(By.CSS_SELECTOR, "button[aria-label*='Stop']")
+                stops = _driver.find_elements(By.CSS_SELECTOR, "button[aria-label*='Stop']") + \
+                        _driver.find_elements(By.CSS_SELECTOR, "mat-icon[data-mat-icon-name='stop_circle']")
                 if not stops or not any(s.is_displayed() for s in stops):
-                    result = msgs[-1].text.strip().split('\n')[0].strip()
-                    # Clean up common Gemini prefixes
-                    if ":" in result and len(result.split(":")[0]) < 15:
-                        result = result.split(":")[1].strip()
+                    raw_text = msgs[-1].text.strip()
+                    # Take the first meaningful line
+                    result = raw_text.split('\n')[0].strip()
+                    # Clean up common prefixes like "Answer:" or "Food:"
+                    for prefix in ["Answer:", "Food:", "The food is", "This is", "It's", "It is"]:
+                        if result.lower().startswith(prefix.lower()):
+                            result = result[len(prefix):].strip().strip('.')
+                    # Remove trailing periods
+                    result = result.strip('.')
                     
                     print(f"[SUCCESS] Gemini said: {result!r}")
                     return jsonify({
                         "label": result,
                         "confidence": 0.99,
-                        "source": "Gemini (Selenium)"
+                        "source": "Gemini (Automated)"
                     })
         except Exception as e:
             print(f"[WARN] Poll error: {e}")

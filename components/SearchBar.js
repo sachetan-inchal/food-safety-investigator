@@ -4,8 +4,10 @@ import { fetchFoodSuggestions } from '@/lib/foodGraph';
 
 const PLACEHOLDER_FOODS = ['Pizza', 'Sushi', 'Burger', 'Ramen', 'Salad', 'Ice Cream', 'Pasta', 'Tacos', 'Steak', 'Smoothie'];
 
-export default function SearchBar({ onSearch, defaultSuggestions }) {
+export default function SearchBar({ onSearch, defaultSuggestions, matrixWords }) {
   const [query, setQuery] = useState('');
+
+
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [isTyping, setIsTyping] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
@@ -80,8 +82,70 @@ export default function SearchBar({ onSearch, defaultSuggestions }) {
     );
   };
 
+  // Internal MatrixBanner Component
+  const MatrixBanner = ({ newWords }) => {
+    const [activeWords, setActiveWords] = useState([]);
+  
+    useEffect(() => {
+      if (newWords && newWords.length > 0) {
+        const wordsToAdd = newWords.map(word => ({
+          id: Math.random().toString(36).substr(2, 9),
+          text: word,
+          left: Math.random() * 80 + 10 + '%',
+          duration: Math.random() * 2 + 2 + 's',
+          fontSize: Math.random() * 4 + 10 + 'px',
+          color: Math.random() > 0.8 ? '#fff' : 'var(--risk-low, #34d399)'
+        }));
+        
+        setActiveWords(prev => [...prev, ...wordsToAdd]);
+        
+        // Cleanup words after animation ends (4s)
+        const timer = setTimeout(() => {
+          setActiveWords(prev => prev.filter(w => !wordsToAdd.find(nw => nw.id === w.id)));
+        }, 4000);
+        return () => clearTimeout(timer);
+      }
+    }, [newWords]);
+  
+    return (
+      <div style={{
+        position: 'absolute',
+        top: -60,
+        left: 0,
+        right: 0,
+        height: 200,
+        overflow: 'hidden',
+        pointerEvents: 'none',
+        zIndex: -1,
+        fontFamily: 'var(--font-mono)'
+      }}>
+        {activeWords.map(word => (
+          <span key={word.id} style={{
+            position: 'absolute',
+            whiteSpace: 'nowrap',
+            left: word.left,
+            animation: `matrixFall ${word.duration} linear forwards`,
+            fontSize: word.fontSize,
+            color: word.color,
+            opacity: 0.8,
+            textShadow: `0 0 8px ${word.color}`
+          }}>
+            {word.text}
+          </span>
+        ))}
+        <style>{`
+          @keyframes matrixFall {
+            from { transform: translateY(-50px); }
+            to { transform: translateY(250px); }
+          }
+        `}</style>
+      </div>
+    );
+  };
+
   return (
     <div className="search-container" style={{ position: 'relative', zIndex: 50 }}>
+      <MatrixBanner newWords={matrixWords} />
       <form onSubmit={handleSubmit} className="search-wrapper" id="food-search-form" style={{ marginBottom: '10px' }}>
         <span className="search-icon">🔍</span>
         <input

@@ -1,7 +1,6 @@
 'use client';
 import { useState, useCallback, useEffect } from 'react';
 import SearchBar from '@/components/SearchBar';
-import ImageUpload from '@/components/ImageUpload';
 import NewspaperHeader from '@/components/NewspaperHeader';
 import FoodAnalysisViewer from '@/components/FoodAnalysisViewer';
 import AnatomyVisualizer from '@/components/AnatomyVisualizer';
@@ -10,7 +9,6 @@ import AlternativesPanel from '@/components/AlternativesPanel';
 import ChatbotEmbed from '@/components/ChatbotEmbed';
 import { fetchFoodGraph, buildGraphData, getAvailableFoods } from '@/lib/foodGraph';
 import { generateLayout } from '@/lib/proceduralEngine';
-import { preloadModel } from '@/lib/imageRecognition';
 
 export default function Home() {
   const [foodData, setFoodData] = useState(null);
@@ -18,9 +16,22 @@ export default function Home() {
   const [layoutConfig, setLayoutConfig] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [currentQuery, setCurrentQuery] = useState('');
+  const [matrixWords, setMatrixWords] = useState([]);
 
-  // Preload TF.js MobileNet model in background on page load
-  useEffect(() => { preloadModel(); }, []);
+
+
+  // Listen for matrix stream from crawler iframe
+  useEffect(() => {
+    const handleMessage = (e) => {
+      if (e.data && e.data.type === 'matrix_stream' && Array.isArray(e.data.chunks)) {
+        // Set words and let the SearchBar component handle their lifecycle
+        setMatrixWords(e.data.chunks);
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   const applyTheme = useCallback((palette) => {
     const root = document.documentElement;
@@ -51,6 +62,7 @@ export default function Home() {
   const handleSearch = useCallback(async (query, fdcId = null, options = {}) => {
     setIsLoading(true);
     setHasSearched(true);
+    setCurrentQuery(query);
 
     // Generate procedural layout
     const config = generateLayout(query);
@@ -89,9 +101,8 @@ export default function Home() {
       <SearchBar
         onSearch={handleSearch}
         suggestions={getAvailableFoods()}
+        matrixWords={matrixWords}
       />
-
-      <ImageUpload onFoodDetected={handleSearch} />
 
       {isLoading && (
         <div className="loading-container">
@@ -149,6 +160,7 @@ export default function Home() {
             />
 
             <KnowledgeGraph
+              query={currentQuery}
               graphData={graphData}
               palette={layoutConfig?.palette}
             />
