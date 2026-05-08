@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>USDA Food Nutrition Search</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>USDA Food Nutrition Search</h1>
+
+        <div class="search-box">
+            <input type="text" id="foodInput" placeholder="Enter food item..." />
+
+            <button onclick="searchFood()">
+                Search
+            </button>
+        </div>
+
+        <div id="foodTitle"></div>
+
+        <table id="nutritionTable">
+            <thead>
+                <tr>
+                    <th>Nutrient</th>
+                    <th>Value</th>
+                    <th>Unit</th>
+                </tr>
+            </thead>
+
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>

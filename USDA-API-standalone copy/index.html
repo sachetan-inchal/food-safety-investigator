@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>USDA Food Nutrition Search</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>USDA Food Nutrition Search</h1>
+
+        <div class="search-box">
+            <div style="position: relative; flex: 1;">
+                <input type="text" id="foodInput" placeholder="Enter food item..." oninput="handleInput(event)"
+                    style="width: 100%; box-sizing: border-box;" />
+                <div id="suggestions" class="suggestions"></div>
+            </div>
+
+            <button onclick="searchFood()">
+                Search
+            </button>
+        </div>
+
+        <div class="filter-group">
+            <label><input type="checkbox" class="type-filter" value="Foundation" checked> Foundation</label>
+            <label><input type="checkbox" class="type-filter" value="SR Legacy" checked> SR Legacy</label>
+            <label><input type="checkbox" class="type-filter" value="Survey (FNDDS)" checked> Survey (FNDDS)</label>
+            <label><input type="checkbox" class="type-filter" value="Branded" checked> Branded</label>
+
+            <div class="sort-controls" style="margin-left: auto; display: flex; gap: 10px;">
+                <select id="sortBy">
+                    <option value="">Relevance (Default)</option>
+                    <option value="lowercaseDescription.keyword">Sort by Name</option>
+                    <option value="fdcId">Sort by ID</option>
+                    <option value="publicationDate">Sort by Date</option>
+                </select>
+                <select id="sortOrder">
+                    <option value="asc">Asc</option>
+                    <option value="desc">Desc</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="foodTitle"></div>
+
+        <table id="nutritionTable">
+            <thead>
+                <tr>
+                    <th>Nutrient</th>
+                    <th>Value</th>
+                    <th>Unit</th>
+                </tr>
+            </thead>
+
+            <tbody id="tableBody"></tbody>
+        </table>
+
+        <div id="servings"></div>
+        <div id="ingredients"></div>
+        <div id="labelNutrients"></div>
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
